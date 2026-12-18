@@ -54,13 +54,39 @@ private fun TopazHome() {
     var videoInfo by remember { mutableStateOf<VideoInfo?>(null) }
     var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var codecReport by remember { mutableStateOf<CodecReport?>(null) }
+    var installedModels by remember { mutableStateOf<List<InstalledModel>>(emptyList()) }
+    var selectedInstalledModel by remember { mutableStateOf<String?>(null) }
+    var modelLibraryStatus by remember { mutableStateOf("Nenhum modelo importado.") }
     var scale by remember { mutableStateOf("2x") }
     var profile by remember { mutableStateOf("Equilibrado") }
     var model by remember { mutableStateOf("Auto (recomendado)") }
     var showModels by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Aguardando vídeo") }
     var busy by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { codecReport = withContext(Dispatchers.Default) { inspectCodecs() } }
+    LaunchedEffect(Unit) {
+        codecReport = withContext(Dispatchers.Default) { inspectCodecs() }
+        installedModels = withContext(Dispatchers.IO) { ModelStore.list(context) }
+        selectedInstalledModel = installedModels.firstOrNull()?.id
+        modelLibraryStatus = if (installedModels.isEmpty()) "Nenhum modelo importado." else "${installedModels.size} modelo(s) local(is) encontrado(s)."
+    }
+    val modelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) {
+            busy = true
+            modelLibraryStatus = "Importando e verificando os arquivos…"
+            scope.launch {
+                try {
+                    val installed = withContext(Dispatchers.IO) { ModelStore.importPair(context, uris) }
+                    installedModels = withContext(Dispatchers.IO) { ModelStore.list(context) }
+                    selectedInstalledModel = installed.id
+                    modelLibraryStatus = "Modelo ${installed.displayName} importado. SHA-256 calculado para os dois arquivos."
+                } catch (e: Exception) {
+                    modelLibraryStatus = "Falha na importação: ${e.message ?: "erro desconhecido"}"
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             videoUri = uri
@@ -92,7 +118,7 @@ private fun TopazHome() {
                     Text("MOBILE AI  •  ANDROID", color = Accent, fontSize = 11.sp, letterSpacing = 2.sp)
                 }
                 Surface(color = Color(0xFF20332F), shape = RoundedCornerShape(50)) {
-                    Text("BUILD 0.3.0", Modifier.padding(horizontal = 12.dp, vertical = 7.dp), color = Accent, fontSize = 10.sp)
+                    Text("BUILD 0.4.0", Modifier.padding(horizontal = 12.dp, vertical = 7.dp), color = Accent, fontSize = 10.sp)
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -157,6 +183,49 @@ private fun TopazHome() {
                 OutlinedButton(onClick = { showModels = true }, modifier = Modifier.fillMaxWidth()) { Text(model, color = Color.White) }
                 Text("Categorias de processamento planejadas; nenhum modelo neural está conectado nesta build.", color = Color.Gray, fontSize = 11.sp)
             }
+            Spacer(Modifier.height(10.dp))
+            SettingCard("Biblioteca local de modelos NCNN") {
+                Text("Importe o par de arquivos com o mesmo nome-base: modelo.param + modelo.bin.", color = Color.Gray, fontSize = 11.sp)
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { modelPicker.launch(arrayOf("*/*")) },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Importar arquivos .param + .bin", color = Color.White) }
+                Spacer(Modifier.height(6.dp))
+                Text(modelLibraryStatus, color = if (modelLibraryStatus.startsWith("Falha")) Color(0xFFFF9A9A) else Accent, fontSize = 11.sp)
+                if (installedModels.isEmpty()) {
+                    Text("A biblioteca está vazia.", color = Color.Gray, fontSize = 11.sp)
+                } else {
+                    installedModels.forEach { installed ->
+                        val isSelected = selectedInstalledModel == installed.id
+                        Surface(
+                            color = if (isSelected) Color(0xFF20332F) else Color(0xFF202530),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                        ) {
+                            TextButton(
+                                onClick = { selectedInstalledModel = installed.id },
+                                contentPadding = PaddingValues(10.dp)
+                            ) {
+                                Column(Modifier.fillMaxWidth()) {
+                                    Text(
+                                        (if (isSelected) "✓  " else "") + installed.displayName,
+                                        color = Color.White,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        "Tamanho: ${formatBytes(installed.totalBytes)} • PARAM SHA-256: ${installed.sha256Param.take(12)}… • BIN SHA-256: ${installed.sha256Weights.take(12)}…",
+                                        color = Color.LightGray,
+                                        fontSize = 9.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                Text("Importar e validar não significa que o modelo já pode executar: o runtime NCNN/Vulkan ainda será integrado.", color = Color.Gray, fontSize = 10.sp)
+            }
             if (showModels) AlertDialog(
                 onDismissRequest = { showModels = false },
                 title = { Text("Perfil de restauração") },
@@ -196,7 +265,7 @@ private fun TopazHome() {
             Text("PLATAFORMAS-ALVO", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
             Text("Redmi Pad Pro • Galaxy S23 Snapdragon", color = Color.White, fontSize = 13.sp)
             Spacer(Modifier.height(10.dp))
-            Text("Build 0.3.0: leitura de metadados, extração de um quadro real de prévia e diagnóstico inicial de codecs. Ainda não há inferência IA nem exportação.", color = Color.Gray, fontSize = 11.sp)
+            Text("Build 0.4.0: biblioteca local importa pares PARAM/BIN, valida nomes, tamanho e calcula SHA-256. O runtime de inferência ainda não está integrado.", color = Color.Gray, fontSize = 11.sp)
         }
     }
 }
@@ -207,6 +276,13 @@ private fun InfoLine(label: String, value: String) {
         Text(label, color = Color.Gray, fontSize = 12.sp)
         Text(value, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }
+}
+
+private fun formatBytes(bytes: Long): String = when {
+    bytes >= 1024L * 1024L * 1024L -> String.format(java.util.Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
+    bytes >= 1024L * 1024L -> String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
+    bytes >= 1024L -> String.format(java.util.Locale.US, "%.1f KB", bytes / 1024.0)
+    else -> "$bytes B"
 }
 
 private fun aspectRatio(width: Int, height: Int): String {

@@ -1,4 +1,4 @@
-# Topaz Mobile AI — Android 0.3.0
+# Topaz Mobile AI — Android 0.4.0
 
 Aplicativo Android nativo em Kotlin + Jetpack Compose, independente e sem vínculo oficial com a Topaz Labs.
 
@@ -6,32 +6,30 @@ Aplicativo Android nativo em Kotlin + Jetpack Compose, independente e sem víncu
 - Redmi Pad Pro (Android 16, 8 GB RAM)
 - Samsung Galaxy S23 (Snapdragon 8 Gen 2)
 
-## Implementado nesta base
-- Seletor de vídeo Android (Storage Access Framework).
-- Leitura de MIME, largura, altura, duração, rotação e bitrate quando fornecido.
-- Extração de um quadro real de prévia em 1 segundo via MediaMetadataRetriever.
-- Diagnóstico inicial de codecs AVC/HEVC/VP9, separando codecs de hardware quando a API informa essa característica.
-- Interface responsiva para celular e tablet.
+## Implementado
+- Seleção de vídeo pelo Storage Access Framework.
+- Leitura de MIME, dimensões, duração, rotação e bitrate quando disponível.
+- Extração de quadro de prévia via MediaMetadataRetriever.
+- Diagnóstico inicial de codecs AVC/HEVC/VP9.
+- Interface adaptável a celular e tablet.
+- Biblioteca local para importar pares de modelo NCNN `.param` + `.bin`.
+- Validação de extensão, nome-base, arquivos não vazios e limite de 1 GB por arquivo.
+- Cópia para armazenamento interno privado do aplicativo.
+- Cálculo e cache de SHA-256 dos dois arquivos importados.
 
-## Ainda não implementado
-- Não há inferência de IA.
-- Não há upscale, denoise, restauração facial, interpolação nem exportação.
-- Seletores de escala e perfil são apenas elementos de interface.
-- Diagnóstico de codecs não garante suporte a qualquer resolução, perfil ou bitrate.
+## Limitações importantes
+- A biblioteca importa e cataloga arquivos; não interpreta a arquitetura interna do modelo.
+- Nenhuma inferência de IA, upscale, redução de ruído, restauração facial ou exportação está funcional ainda.
+- Seletores de escala e perfil continuam sendo apenas interface.
+- Não copie pesos proprietários do Topaz Video AI. Só utilize modelos cuja licença permita seu uso.
 
-## Próximas etapas
-1. Importação e validação de modelos abertos compatíveis.
-2. Integração do motor NCNN Android, com Vulkan e fallback de CPU.
-3. Inferência de teste em imagem estática.
-4. Processamento de vídeo por quadros e tiles, após validar qualidade e memória.
+## Próxima etapa
+Integrar o runtime NCNN para Android, primeiro com uma inferência de imagem estática pequena e controlada; depois validar Vulkan e fallback de CPU nos aparelhos-alvo antes de iniciar processamento de vídeo.
 
 ## Compilação
 - Android Studio
 - JDK 17
-- Gradle/Android Gradle Plugin conforme os arquivos do projeto
-- Abrir a raiz do repositório e sincronizar o Gradle
+- Android Gradle Plugin conforme `build.gradle.kts`
+- Abrir o repositório e sincronizar o Gradle.
 
-Este repositório contém código-fonte, não APK. A build ainda precisa ser compilada e testada em dispositivos reais.
-
-## Licenciamento de modelos
-O projeto não copia modelos proprietários do Topaz Video AI. Pesos de modelos externos só serão incluídos quando a licença de redistribuição e uso estiver confirmada.
+O repositório contém código-fonte, não APK. A versão 0.4.0 ainda precisa ser compilada e testada em aparelhos reais.

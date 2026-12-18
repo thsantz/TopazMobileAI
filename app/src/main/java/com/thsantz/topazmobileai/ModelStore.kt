@@ -34,9 +34,12 @@ object ModelStore {
             } else {
                 val checksumFile = File(folder, "checksums.sha256")
                 val checksums = if (checksumFile.isFile) checksumFile.readLines() else emptyList()
-                val paramHash = checksums.getOrNull(0)?.takeIf { it.matches(Regex("[a-fA-F0-9]{64}")) } ?: sha256(param)
-                val weightsHash = checksums.getOrNull(1)?.takeIf { it.matches(Regex("[a-fA-F0-9]{64}")) } ?: sha256(weights)
-                if (!checksumFile.isFile || checksums.size < 2) {
+                val validChecksums = checksums.size >= 2 &&
+                    checksums[0].matches(Regex("[a-fA-F0-9]{64}")) &&
+                    checksums[1].matches(Regex("[a-fA-F0-9]{64}"))
+                val paramHash = if (validChecksums) checksums[0] else sha256(param)
+                val weightsHash = if (validChecksums) checksums[1] else sha256(weights)
+                if (!validChecksums) {
                     checksumFile.writeText("$paramHash\\n$weightsHash\\n")
                 }
                 InstalledModel(

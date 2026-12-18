@@ -80,9 +80,6 @@ object ModelStore {
             copyUri(context, paramEntry.first, paramOut)
             copyUri(context, binEntry.first, binOut)
             require(paramOut.length() > 0 && binOut.length() > 0) { "Um dos arquivos importados está vazio." }
-            require(paramOut.renameTo(File(staging, "$id.param")) && binOut.renameTo(File(staging, "$id.bin"))) {
-                "Não foi possível finalizar os arquivos importados."
-            }
             require(staging.renameTo(target)) { "Não foi possível instalar o modelo no armazenamento interno." }
         } catch (error: Exception) {
             staging.deleteRecursively()

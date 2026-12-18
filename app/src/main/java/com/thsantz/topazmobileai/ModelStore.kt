@@ -32,6 +32,13 @@ object ModelStore {
             if (!param.isFile || !weights.isFile || param.length() <= 0 || weights.length() <= 0) {
                 null
             } else {
+                val checksumFile = File(folder, "checksums.sha256")
+                val checksums = if (checksumFile.isFile) checksumFile.readLines() else emptyList()
+                val paramHash = checksums.getOrNull(0)?.takeIf { it.matches(Regex("[a-fA-F0-9]{64}")) } ?: sha256(param)
+                val weightsHash = checksums.getOrNull(1)?.takeIf { it.matches(Regex("[a-fA-F0-9]{64}")) } ?: sha256(weights)
+                if (!checksumFile.isFile || checksums.size < 2) {
+                    checksumFile.writeText("$paramHash\\n$weightsHash\\n")
+                }
                 InstalledModel(
                     id = folder.name,
                     displayName = folder.name,
@@ -39,8 +46,8 @@ object ModelStore {
                     weightsFile = weights,
                     paramBytes = param.length(),
                     weightsBytes = weights.length(),
-                    sha256Param = sha256(param),
-                    sha256Weights = sha256(weights)
+                    sha256Param = paramHash,
+                    sha256Weights = weightsHash
                 )
             }
         }?.sortedBy { it.displayName.lowercase() } ?: emptyList()
@@ -80,6 +87,9 @@ object ModelStore {
             copyUri(context, paramEntry.first, paramOut)
             copyUri(context, binEntry.first, binOut)
             require(paramOut.length() > 0 && binOut.length() > 0) { "Um dos arquivos importados está vazio." }
+            val paramHash = sha256(paramOut)
+            val weightsHash = sha256(binOut)
+            File(staging, "checksums.sha256").writeText("$paramHash\\n$weightsHash\\n")
             require(staging.renameTo(target)) { "Não foi possível instalar o modelo no armazenamento interno." }
         } catch (error: Exception) {
             staging.deleteRecursively()

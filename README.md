@@ -1,4 +1,4 @@
-# Topaz Mobile AI — Android 0.4.0
+# Topaz Mobile AI — Android 0.4.1
 
 Aplicativo Android nativo em Kotlin + Jetpack Compose, independente e sem vínculo oficial com a Topaz Labs.
 
@@ -16,10 +16,13 @@ Aplicativo Android nativo em Kotlin + Jetpack Compose, independente e sem víncu
 - Validação de extensão, nome-base, arquivos não vazios e limite de 1 GB por arquivo.
 - Cópia para armazenamento interno privado do aplicativo.
 - Cálculo e cache de SHA-256 dos dois arquivos importados.
+- Diagnóstico do aparelho: Android/API, ABIs, núcleos lógicos, RAM total/disponível e recursos Vulkan anunciados.
+- Exportação do diagnóstico do aparelho para a área de transferência.
 
 ## Limitações importantes
 - A biblioteca importa e cataloga arquivos; não interpreta a arquitetura interna do modelo.
-- Nenhuma inferência de IA, upscale, redução de ruído, restauração facial ou exportação está funcional ainda.
+- A detecção Vulkan mostra apenas recursos anunciados pelo Android; não comprova compatibilidade do driver nem execução de camadas NCNN.
+- Nenhuma inferência de IA, upscale, redução de ruído, restauração facial ou exportação de vídeo está funcional ainda.
 - Seletores de escala e perfil continuam sendo apenas interface.
 - Não copie pesos proprietários do Topaz Video AI. Só utilize modelos cuja licença permita seu uso.
 
@@ -32,4 +35,4 @@ Integrar o runtime NCNN para Android, primeiro com uma inferência de imagem est
 - Android Gradle Plugin conforme `build.gradle.kts`
 - Abrir o repositório e sincronizar o Gradle.
 
-O repositório contém código-fonte, não APK. A versão 0.4.0 ainda precisa ser compilada e testada em aparelhos reais.
+O repositório contém código-fonte, não APK. A versão 0.4.1 precisa ser compilada e testada em aparelhos reais.

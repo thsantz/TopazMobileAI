@@ -40,7 +40,7 @@ object ModelStore {
                 val paramHash = if (validChecksums) checksums[0] else sha256(param)
                 val weightsHash = if (validChecksums) checksums[1] else sha256(weights)
                 if (!validChecksums) {
-                    checksumFile.writeText("$paramHash\\n$weightsHash\\n")
+                    checksumFile.writeText("$paramHash\n$weightsHash\n")
                 }
                 InstalledModel(
                     id = folder.name,
@@ -92,7 +92,7 @@ object ModelStore {
             require(paramOut.length() > 0 && binOut.length() > 0) { "Um dos arquivos importados está vazio." }
             val paramHash = sha256(paramOut)
             val weightsHash = sha256(binOut)
-            File(staging, "checksums.sha256").writeText("$paramHash\\n$weightsHash\\n")
+            File(staging, "checksums.sha256").writeText("$paramHash\n$weightsHash\n")
             require(staging.renameTo(target)) { "Não foi possível instalar o modelo no armazenamento interno." }
         } catch (error: Exception) {
             staging.deleteRecursively()

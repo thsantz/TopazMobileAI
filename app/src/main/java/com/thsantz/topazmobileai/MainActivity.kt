@@ -1,6 +1,9 @@
 package com.thsantz.topazmobileai
 
 import android.net.Uri
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.graphics.Bitmap
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -54,6 +57,7 @@ private fun TopazHome() {
     var videoInfo by remember { mutableStateOf<VideoInfo?>(null) }
     var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var codecReport by remember { mutableStateOf<CodecReport?>(null) }
+    var deviceDiagnostics by remember { mutableStateOf<DeviceDiagnostics?>(null) }
     var installedModels by remember { mutableStateOf<List<InstalledModel>>(emptyList()) }
     var selectedInstalledModel by remember { mutableStateOf<String?>(null) }
     var modelLibraryStatus by remember { mutableStateOf("Nenhum modelo importado.") }
@@ -65,6 +69,7 @@ private fun TopazHome() {
     var busy by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         codecReport = withContext(Dispatchers.Default) { inspectCodecs() }
+        deviceDiagnostics = withContext(Dispatchers.Default) { inspectDevice(context) }
         installedModels = withContext(Dispatchers.IO) { ModelStore.list(context) }
         selectedInstalledModel = installedModels.firstOrNull()?.id
         modelLibraryStatus = if (installedModels.isEmpty()) "Nenhum modelo importado." else "${installedModels.size} modelo(s) local(is) encontrado(s)."
@@ -261,11 +266,33 @@ private fun TopazHome() {
                     Text("A lista completa de codecs será incluída no relatório técnico nas próximas etapas.", color = Color.Gray, fontSize = 10.sp)
                 }
             }
+            deviceDiagnostics?.let { diagnostics ->
+                Spacer(Modifier.height(12.dp))
+                SettingCard("Diagnóstico para aceleração de IA") {
+                    InfoLine("Aparelho", "${diagnostics.manufacturer} ${diagnostics.model}")
+                    InfoLine("Android", "${diagnostics.androidVersion} (API ${diagnostics.sdkInt})")
+                    InfoLine("CPU / núcleos", "${diagnostics.supportedAbis.firstOrNull() ?: "ABI desconhecida"} / ${diagnostics.cpuCores}")
+                    InfoLine("RAM total", formatBytes(diagnostics.totalRamBytes))
+                    InfoLine("RAM disponível", formatBytes(diagnostics.availableRamBytes))
+                    InfoLine("Modo pouca memória", if (diagnostics.lowMemory) "Sim" else "Não")
+                    InfoLine("Vulkan anunciado", if (diagnostics.vulkanFeatures.isEmpty()) "Não detectado" else "Sim")
+                    diagnostics.vulkanFeatures.forEach { Text(it, color = Color.LightGray, fontSize = 10.sp) }
+                    Text("Isso identifica recursos anunciados pelo Android; não confirma que o NCNN consiga executar no Vulkan deste aparelho.", color = Color.Gray, fontSize = 10.sp)
+                    OutlinedButton(
+                        onClick = {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("Topaz Mobile AI diagnostics", diagnostics.toReport()))
+                            status = "Diagnóstico do aparelho copiado."
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Copiar diagnóstico completo", color = Color.White) }
+                }
+            }
             Spacer(Modifier.height(20.dp))
             Text("PLATAFORMAS-ALVO", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
             Text("Redmi Pad Pro • Galaxy S23 Snapdragon", color = Color.White, fontSize = 13.sp)
             Spacer(Modifier.height(10.dp))
-            Text("Build 0.4.0: biblioteca local importa pares PARAM/BIN, valida nomes, tamanho e calcula SHA-256. O runtime de inferência ainda não está integrado.", color = Color.Gray, fontSize = 11.sp)
+            Text("Build 0.4.1: biblioteca local PARAM/BIN, hashes SHA-256 e diagnóstico de RAM, ABI e recursos Vulkan. O runtime de inferência ainda não está integrado.", color = Color.Gray, fontSize = 11.sp)
         }
     }
 }
